@@ -70,7 +70,7 @@ Este é o escopo do projeto completo, não um MVP nem piloto. O usuário autoriz
 
 ### REQ-07 Verificação pública
 
-- Consulta pública retorna somente status, nome, título da oferta e instituição.
+- Consulta pública retorna somente status, nome, título da oferta, instituição e data de conclusão.
 - Respostas reduzem enumeração e não expõem PDF, IDs externos ou auditoria.
 - `file-check` compara SHA-256 sem guardar o upload, com limites de tamanho, timeout e frequência definidos no Design.
 

@@ -8,6 +8,7 @@ describe('PlaywrightCertificateRenderer', () => {
     renderer = new PlaywrightCertificateRenderer();
   });
 
+  // abrir o Chromium pela primeira vez passa dos 5 s padrão do Jest
   it('renders a marked local test certificate PDF', async () => {
     const pdf = await renderer.render({
       snapshot: {
@@ -30,5 +31,5 @@ describe('PlaywrightCertificateRenderer', () => {
 
     expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
     expect(pdf.length).toBeGreaterThan(1_000);
-  });
+  }, 60_000);
 });

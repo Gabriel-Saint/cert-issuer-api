@@ -82,7 +82,7 @@ Todas as rotas privadas usam autenticação de máquina e escopos próprios, ind
 - `GET /v1/certificates/{id}/pdf`: autoriza e devolve URL pré-assinada de curta duração para o PDF privado.
 - `POST /v1/certificates/{id}/revoke`: revoga com motivo obrigatório, escopo `revoke`, ator autenticado pelo consumidor e registro histórico. Não há exclusão física.
 - `POST /v1/certificates/{id}/reissue`: operação autenticada e idempotente para corrigir dados; recebe motivo, cria novo certificado ligado ao anterior e só marca o anterior como substituído depois que o novo for emitido com sucesso.
-- `GET /v1/public/certificates/{code}`: verifica status sem autenticação e retorna dados públicos mínimos: status, nome, título do curso e instituição. Não expõe PDF nem metadados adicionais sem decisão aprovada.
+- `GET /v1/public/certificates/{code}`: verifica status sem autenticação e retorna dados públicos mínimos: status, nome, título do curso, instituição e data de conclusão. Não expõe PDF nem metadados adicionais sem decisão aprovada.
 - `POST /v1/public/certificates/{code}/file-check`: compara o PDF enviado com o hash do original, em streaming e sem armazenar upload; limite inicial de 10 MiB, timeout de 15s e 10 chamadas/minuto por IP.
 - `POST /v1/public/certificates/{code}/file-check`: compara o PDF enviado com o hash do original, em streaming e sem armazenar upload; limite de 10 MiB, deadline total de 120s, timeout de inatividade de 15s e até 15s para processamento após o recebimento; 10 chamadas/minuto por IP.
 

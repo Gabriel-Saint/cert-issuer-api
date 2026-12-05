@@ -31,6 +31,7 @@ describe('VerifyPublicCertificateUseCase', () => {
       studentName: 'Aluno de Teste',
       courseTitle: 'Curso de Demonstração',
       institutionName: 'Instituição de Teste',
+      completionDate: '2026-09-29',
     });
   });
 

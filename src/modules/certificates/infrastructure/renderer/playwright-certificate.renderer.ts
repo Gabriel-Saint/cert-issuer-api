@@ -36,19 +36,29 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   private createHtml(input: CertificateRenderInput, qrCode: string): string {
     const { snapshot } = input;
 
-    const responsibleName  = snapshot.responsibleName ?? 'Responsável pelo curso';
-    const responsibleRole  = snapshot.responsibleRole ?? '';
+    const responsibleName =
+      snapshot.responsibleName ?? 'Responsável pelo curso';
+    const responsibleRole = snapshot.responsibleRole ?? '';
     // Remove títulos acadêmicos do nome para exibição caligráfica
-    const sigScript = responsibleName.replace(/^(Prof\.?a?|Dr\.?a?|Me\.?|Esp\.?|Msc\.?)\s+/i, '');
+    const sigScript = responsibleName.replace(
+      /^(Prof\.?a?|Dr\.?a?|Me\.?|Esp\.?|Msc\.?)\s+/i,
+      '',
+    );
 
-    const modeLabel = snapshot.deliveryMode === 'in_person' ? 'Presencial' : 'Online';
+    const modeLabel =
+      snapshot.deliveryMode === 'in_person' ? 'Presencial' : 'Online';
 
     // Iniciais da instituição (ignora conectivos)
     const initials = snapshot.institutionName
       .split(/\s+/)
-      .filter(w => !['de','da','do','das','dos','e','a','o'].includes(w.toLowerCase()))
+      .filter(
+        (w) =>
+          !['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o'].includes(
+            w.toLowerCase(),
+          ),
+      )
       .slice(0, 3)
-      .map(w => w[0].toUpperCase())
+      .map((w) => w[0].toUpperCase())
       .join('');
 
     // Data por extenso em pt-BR
@@ -56,14 +66,20 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
       try {
         const [y, m, d] = iso.split('-').map(Number);
         return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('pt-BR', {
-          day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
         });
-      } catch { return this.escape(iso); }
+      } catch {
+        return this.escape(iso);
+      }
     };
     const completionFormatted = fmtDate(snapshot.completionDate);
 
     // Guilloché: ondas senoidais percorrendo o perímetro — gera path SVG
-    const W = 297, H = 210;
+    const W = 297,
+      H = 210;
     function guillochePath(phase: number, amp: number, freq: number): string {
       const pts: string[] = [];
       const steps = 400;
@@ -76,13 +92,15 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
       // right
       for (let i = 0; i <= steps; i++) {
         const yy = (i / steps) * H;
-        const x = W - 6 - amp * Math.sin(freq * (i / steps) * Math.PI * 2 + phase);
+        const x =
+          W - 6 - amp * Math.sin(freq * (i / steps) * Math.PI * 2 + phase);
         pts.push(`L${x.toFixed(2)},${yy.toFixed(2)}`);
       }
       // bottom (reverse)
       for (let i = steps; i >= 0; i--) {
         const x = (i / steps) * W;
-        const y = H - 6 - amp * Math.sin(freq * (i / steps) * Math.PI * 2 + phase);
+        const y =
+          H - 6 - amp * Math.sin(freq * (i / steps) * Math.PI * 2 + phase);
         pts.push(`L${x.toFixed(2)},${y.toFixed(2)}`);
       }
       // left (reverse)
@@ -95,7 +113,14 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     }
 
     // Hipotrocoide para rosáceas dos cantos
-    function hypPath(cx: number, cy: number, R: number, r: number, d: number, steps = 300): string {
+    function hypPath(
+      cx: number,
+      cy: number,
+      R: number,
+      r: number,
+      d: number,
+      steps = 300,
+    ): string {
       const pts: string[] = [];
       for (let i = 0; i <= steps; i++) {
         const t = (i / steps) * Math.PI * 2 * r;
@@ -107,7 +132,13 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     }
 
     // Estrela de N pontas
-    function starPath(cx: number, cy: number, ro: number, ri: number, pts: number): string {
+    function starPath(
+      cx: number,
+      cy: number,
+      ro: number,
+      ri: number,
+      pts: number,
+    ): string {
       const path: string[] = [];
       for (let i = 0; i < pts * 2; i++) {
         const angle = (i * Math.PI) / pts - Math.PI / 2;
@@ -120,7 +151,13 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     }
 
     // Rosácea serrilhada (selo)
-    function rosettePolygon(cx: number, cy: number, ro: number, ri: number, pts: number): string {
+    function rosettePolygon(
+      cx: number,
+      cy: number,
+      ro: number,
+      ri: number,
+      pts: number,
+    ): string {
       return starPath(cx, cy, ro, ri, pts);
     }
 
@@ -135,30 +172,36 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     ];
     const cornerR = 5.4 * U * 0.5;
 
-    const watermarkPaths = input.markAsTest ? `
+    const watermarkPaths = input.markAsTest
+      ? `
       <g opacity="0.09">
         <path d="${hypPath(W / 2, H / 2, 28 * U, 11 * U, 7.7 * U, 600)}" fill="none" stroke="#b08d3c" stroke-width="0.5"/>
         <path d="${hypPath(W / 2, H / 2, 22 * U, 9 * U, 6.2 * U, 500)}" fill="none" stroke="#1b2a4a" stroke-width="0.35"/>
-      </g>` : '';
+      </g>`
+      : '';
 
-    const cornerSvgs = corners.map(([cx, cy]) => `
+    const cornerSvgs = corners
+      .map(
+        ([cx, cy]) => `
       <circle cx="${cx}" cy="${cy}" r="${(cornerR + 1.5).toFixed(2)}" fill="#fbf7ee"/>
       <path d="${hypPath(cx, cy, cornerR * 0.92, cornerR * 0.37, cornerR * 0.49, 400)}"
             fill="none" stroke="#b08d3c" stroke-width="0.7" opacity="0.85"/>
       <circle cx="${cx}" cy="${cy}" r="${(cornerR * 0.18).toFixed(2)}" fill="#b08d3c" opacity="0.7"/>
-    `).join('');
+    `,
+      )
+      .join('');
 
     const guillocheSvg = `
-      <path d="${guillochePath(0,        1.4, 14)}" fill="none" stroke="#b08d3c" stroke-width="0.55" opacity="0.75"/>
-      <path d="${guillochePath(Math.PI/3, 1.1, 11)}" fill="none" stroke="#1b2a4a" stroke-width="0.4"  opacity="0.45"/>
-      <path d="${guillochePath(Math.PI,   1.6, 17)}" fill="none" stroke="#b08d3c" stroke-width="0.45" opacity="0.55"/>
-      <path d="${guillochePath(Math.PI*2/3, 1.0, 9)}" fill="none" stroke="#1b2a4a" stroke-width="0.35" opacity="0.35"/>
-      <path d="${guillochePath(Math.PI*4/3, 1.3, 13)}" fill="none" stroke="#b08d3c" stroke-width="0.4" opacity="0.5"/>
-      <path d="${guillochePath(Math.PI*5/3, 0.9, 10)}" fill="none" stroke="#1b2a4a" stroke-width="0.3" opacity="0.3"/>
+      <path d="${guillochePath(0, 1.4, 14)}" fill="none" stroke="#b08d3c" stroke-width="0.55" opacity="0.75"/>
+      <path d="${guillochePath(Math.PI / 3, 1.1, 11)}" fill="none" stroke="#1b2a4a" stroke-width="0.4"  opacity="0.45"/>
+      <path d="${guillochePath(Math.PI, 1.6, 17)}" fill="none" stroke="#b08d3c" stroke-width="0.45" opacity="0.55"/>
+      <path d="${guillochePath((Math.PI * 2) / 3, 1.0, 9)}" fill="none" stroke="#1b2a4a" stroke-width="0.35" opacity="0.35"/>
+      <path d="${guillochePath((Math.PI * 4) / 3, 1.3, 13)}" fill="none" stroke="#b08d3c" stroke-width="0.4" opacity="0.5"/>
+      <path d="${guillochePath((Math.PI * 5) / 3, 0.9, 10)}" fill="none" stroke="#1b2a4a" stroke-width="0.3" opacity="0.3"/>
     `;
 
     // Brasão SVG (viewBox 100×100, exibido em 5.4U × 5.4U)
-    const emblemSvg = `<svg viewBox="0 0 100 100" width="${(5.4*U).toFixed(1)}mm" height="${(5.4*U).toFixed(1)}mm" xmlns="http://www.w3.org/2000/svg">
+    const emblemSvg = `<svg viewBox="0 0 100 100" width="${(5.4 * U).toFixed(1)}mm" height="${(5.4 * U).toFixed(1)}mm" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#e2c878"/>
@@ -173,7 +216,7 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     </svg>`;
 
     // Selo central SVG
-    const sealSvg = `<svg viewBox="0 0 200 250" width="${(7*U).toFixed(1)}mm" height="${(8.75*U).toFixed(1)}mm" xmlns="http://www.w3.org/2000/svg">
+    const sealSvg = `<svg viewBox="0 0 200 250" width="${(7 * U).toFixed(1)}mm" height="${(8.75 * U).toFixed(1)}mm" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="sealGold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#e2c878"/>
@@ -241,10 +284,10 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   /* ── Miolo ── */
   .inner {
     position: absolute;
-    top: ${(7.2*U).toFixed(1)}mm;
-    left: ${(8.4*U).toFixed(1)}mm;
-    right: ${(8.4*U).toFixed(1)}mm;
-    bottom: ${(7.3*U).toFixed(1)}mm;
+    top: ${(7.2 * U).toFixed(1)}mm;
+    left: ${(8.4 * U).toFixed(1)}mm;
+    right: ${(8.4 * U).toFixed(1)}mm;
+    bottom: ${(7.3 * U).toFixed(1)}mm;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -254,34 +297,34 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   /* ── Cabeçalho ── */
   .inst-name {
     font-family: Georgia, serif;
-    font-size: ${(1.05*U).toFixed(2)}mm;
+    font-size: ${(1.05 * U).toFixed(2)}mm;
     font-weight: 700;
     letter-spacing: 0.32em;
     text-transform: uppercase;
     color: #1b2a4a;
-    margin-top: ${(0.8*U).toFixed(2)}mm;
+    margin-top: ${(0.8 * U).toFixed(2)}mm;
   }
 
   .cert-title {
     font-family: Georgia, serif;
-    font-size: ${(5.3*U).toFixed(2)}mm;
+    font-size: ${(5.3 * U).toFixed(2)}mm;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: #1b2a4a;
     line-height: 1;
-    margin-top: ${(1.2*U).toFixed(2)}mm;
+    margin-top: ${(1.2 * U).toFixed(2)}mm;
   }
 
   .cert-sub {
     font-family: Georgia, serif;
-    font-size: ${(0.78*U).toFixed(2)}mm;
+    font-size: ${(0.78 * U).toFixed(2)}mm;
     letter-spacing: 0.42em;
     text-transform: uppercase;
     color: #6f521a;
-    margin-top: ${(0.5*U).toFixed(2)}mm;
+    margin-top: ${(0.5 * U).toFixed(2)}mm;
     display: flex;
     align-items: center;
-    gap: ${(1.5*U).toFixed(2)}mm;
+    gap: ${(1.5 * U).toFixed(2)}mm;
   }
   .cert-sub-line {
     flex: 1;
@@ -296,42 +339,42 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   .certifies-label {
     font-family: Georgia, serif;
     font-style: italic;
-    font-size: ${(1.0*U).toFixed(2)}mm;
+    font-size: ${(1.0 * U).toFixed(2)}mm;
     color: #3c4764;
-    margin-top: ${(1.6*U).toFixed(2)}mm;
+    margin-top: ${(1.6 * U).toFixed(2)}mm;
   }
 
   .student-name {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: ${(5.6*U).toFixed(2)}mm;
+    font-size: ${(5.6 * U).toFixed(2)}mm;
     font-weight: 700;
     font-style: italic;
     color: #22335c;
     line-height: 1.05;
     border-bottom: 1px solid #b08d3c;
-    padding-bottom: ${(0.6*U).toFixed(2)}mm;
-    margin-top: ${(0.4*U).toFixed(2)}mm;
-    max-width: ${(80*U).toFixed(1)}mm;
+    padding-bottom: ${(0.6 * U).toFixed(2)}mm;
+    margin-top: ${(0.4 * U).toFixed(2)}mm;
+    max-width: ${(80 * U).toFixed(1)}mm;
     white-space: nowrap;
     overflow: hidden;
   }
 
   .body-text {
     font-family: Georgia, serif;
-    font-size: ${(1.05*U).toFixed(2)}mm;
+    font-size: ${(1.05 * U).toFixed(2)}mm;
     line-height: 1.7;
     color: #2a3550;
-    max-width: ${(74*U).toFixed(1)}mm;
-    margin-top: ${(1.0*U).toFixed(2)}mm;
+    max-width: ${(74 * U).toFixed(1)}mm;
+    margin-top: ${(1.0 * U).toFixed(2)}mm;
   }
   .body-text strong { color: #1b2a4a; }
 
   .date-city {
     font-family: Georgia, serif;
     font-style: italic;
-    font-size: ${(0.92*U).toFixed(2)}mm;
+    font-size: ${(0.92 * U).toFixed(2)}mm;
     color: #45506a;
-    margin-top: ${(0.8*U).toFixed(2)}mm;
+    margin-top: ${(0.8 * U).toFixed(2)}mm;
   }
 
   /* ── Assinaturas + Selo ── */
@@ -341,8 +384,8 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: end;
-    gap: ${(2*U).toFixed(1)}mm;
-    padding-top: ${(1*U).toFixed(1)}mm;
+    gap: ${(2 * U).toFixed(1)}mm;
+    padding-top: ${(1 * U).toFixed(1)}mm;
   }
 
   .sig-block {
@@ -351,28 +394,28 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   .sig-script {
     font-family: Georgia, serif;
     font-style: italic;
-    font-size: ${(2.2*U).toFixed(2)}mm;
+    font-size: ${(2.2 * U).toFixed(2)}mm;
     color: #22335c;
-    transform: rotate(-4deg) translateY(${(0.6*U).toFixed(2)}mm);
+    transform: rotate(-4deg) translateY(${(0.6 * U).toFixed(2)}mm);
     display: block;
     white-space: nowrap;
   }
   .sig-line-hr {
     border: none;
     border-top: 0.4mm solid #1b2a4a;
-    margin: ${(0.3*U).toFixed(2)}mm 0 ${(0.4*U).toFixed(2)}mm;
+    margin: ${(0.3 * U).toFixed(2)}mm 0 ${(0.4 * U).toFixed(2)}mm;
   }
   .sig-full-name {
     font-family: Georgia, serif;
     font-weight: 700;
-    font-size: ${(0.85*U).toFixed(2)}mm;
+    font-size: ${(0.85 * U).toFixed(2)}mm;
     color: #1b2a4a;
     letter-spacing: 0.04em;
   }
   .sig-role-text {
     font-family: Georgia, serif;
     font-style: italic;
-    font-size: ${(0.75*U).toFixed(2)}mm;
+    font-size: ${(0.75 * U).toFixed(2)}mm;
     color: #3c4764;
     margin-top: 0.5mm;
   }
@@ -380,27 +423,27 @@ export class PlaywrightCertificateRenderer implements CertificateRendererPort {
   /* ── Rodapé ── */
   .page-footer {
     position: absolute;
-    bottom: ${(3.5*U).toFixed(1)}mm;
-    left: ${(8.4*U).toFixed(1)}mm;
-    right: ${(8.4*U).toFixed(1)}mm;
+    bottom: ${(3.5 * U).toFixed(1)}mm;
+    left: ${(8.4 * U).toFixed(1)}mm;
+    right: ${(8.4 * U).toFixed(1)}mm;
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     font-family: 'Courier New', monospace;
-    font-size: ${(0.62*U).toFixed(2)}mm;
+    font-size: ${(0.62 * U).toFixed(2)}mm;
     color: #45506a;
   }
   .footer-reg { line-height: 1.5; }
   .ver-block {
     display: flex;
-    gap: ${(0.8*U).toFixed(2)}mm;
+    gap: ${(0.8 * U).toFixed(2)}mm;
     align-items: flex-end;
     text-align: left;
-    max-width: ${(38*U).toFixed(1)}mm;
+    max-width: ${(38 * U).toFixed(1)}mm;
   }
   .ver-qr {
-    width: ${(5.6*U).toFixed(1)}mm;
-    height: ${(5.6*U).toFixed(1)}mm;
+    width: ${(5.6 * U).toFixed(1)}mm;
+    height: ${(5.6 * U).toFixed(1)}mm;
     flex-shrink: 0;
     border: 0.4mm solid #b08d3c;
     padding: 0.3mm;
