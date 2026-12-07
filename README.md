@@ -1,6 +1,8 @@
 # API de Certificados
 
-Serviço independente para emissão, consulta e verificação de certificados de conclusão de curso. Desacoplado de qualquer CRM ou LMS — qualquer sistema que implemente o protocolo de autenticação pode integrar.
+Serviço independente para emissão, consulta e verificação de certificados de conclusão de curso. Desacoplado de qualquer CRM ou LMS — qualquer sistema que implemente o protocolo de autenticação pode integrar. Por exemplo, uma plataforma de cursos pede a emissão quando o aluno conclui a turma e deixa PDF, armazenamento e verificação pública por conta desta API.
+
+Diferença para o [cert-docs](https://github.com/Gabriel-Saint/cert-docs): lá os certificados fazem parte de uma aplicação completa, com usuários e telas; aqui a emissão é um serviço que outros sistemas consomem.
 
 ## O que faz
 
@@ -29,9 +31,9 @@ Serviço independente para emissão, consulta e verificação de certificados de
 
 ## Rodar localmente
 
-```powershell
+```bash
 # 1. Variáveis de ambiente
-Copy-Item .env.example .env
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 
 # 2. Sobe PostgreSQL e S3Mock
 docker compose up -d
@@ -68,7 +70,7 @@ A API sobe em `http://localhost:3000`.
 
 Em outro terminal, na raiz do projeto:
 
-```powershell
+```bash
 # Emite um certificado e exibe o resultado
 npx ts-node --require dotenv/config scripts/test-api.ts emitir
 
@@ -87,20 +89,22 @@ npx ts-node --require dotenv/config scripts/test-api.ts revogar <certificateId>
 
 ### Fluxo completo automatizado
 
-```powershell
+```bash
 # Emite → consulta → baixa → reemite → revoga em sequência
 npx ts-node --require dotenv/config scripts/exercise-certificate-flow.local.ts
 ```
 
 ## Testes
 
-```powershell
+```bash
 # Testes unitários
 npm test -- --forceExit
 
 # Testes de integração (requer banco rodando)
-$env:RUN_DB_INTEGRATION=1; npm test -- --forceExit
+RUN_DB_INTEGRATION=1 npm test -- --forceExit
 ```
+
+No PowerShell, os testes de integração usam `$env:RUN_DB_INTEGRATION=1; npm test -- --forceExit`.
 
 ## Estrutura do projeto
 
@@ -131,7 +135,7 @@ docs/specs/                          # Requisitos, design e tasks
 
 ## Parar os serviços
 
-```powershell
+```bash
 docker compose down
 ```
 
@@ -140,6 +144,5 @@ Use `docker compose down -v` para apagar os volumes (banco e S3Mock).
 ## Observações
 
 - As credenciais do `.env.example` são exclusivamente para desenvolvimento local
-- S3Mock aceita URLs pré-assinadas sem validar assinatura — use Supabase Storage em staging para testar esse comportamento
 - PDFs gerados localmente ficam em `generated/` (ignorado pelo Git)
 - Em ambiente não-produção o PDF recebe marca d'água "TESTE — SEM VALIDADE OFICIAL"
